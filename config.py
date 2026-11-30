@@ -2,7 +2,7 @@
 # shuffling batches, initializing weightsm spliting
 SEED = 50
 # Number for cross validation folds
-N_FOLD = 5
+N_FOLDS = 5
 # C value for SVM
 SVM_C_GRID = [0.1, 1, 10, 100]
 # Ganma for RBF kernel's reach 
