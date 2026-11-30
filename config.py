@@ -15,3 +15,5 @@ SOFTMAX_L2 = 1e-5
 BATCH_SIZE = 150
 # Number of full passes over the training data
 EPOCHS = 50
+# PCA component counts for the focused study (561 = no PCA)
+K_LIST = [5, 10, 20, 50, 100, 200, 561]
