@@ -1,6 +1,6 @@
 # Random seed using for 
 # shuffling batches, initializing weightsm spliting
-SEED = 50
+SEED = 42
 # Number for cross validation folds
 N_FOLDS = 5
 # C value for SVM
