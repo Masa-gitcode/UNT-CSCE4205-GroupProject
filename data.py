@@ -1,7 +1,7 @@
 from pathlib import Path
 import numpy as np
 
-DATA_PATH = Path("../Neural-Ninjas-ML/Data/UCI HAR Dataset")
+DATA_PATH = Path(__file__).resolve().parent / "Data" / "UCI HAR Dataset"
 
 def load_data():
     X_train = np.loadtxt(DATA_PATH / "train/X_train.txt")
