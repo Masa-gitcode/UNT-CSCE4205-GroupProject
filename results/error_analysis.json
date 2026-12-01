@@ -1,7 +1,8 @@
 {
   "methods": [
     "KNN",
-    "RBF-SVM"
+    "RBF-SVM",
+    "PCA + Softmax"
   ],
   "n_test": 2947,
   "per_class_f1": {
@@ -19,6 +20,14 @@
       "Walking Downstairs": 0.9658536585365853,
       "Sitting": 0.9096705632306057,
       "Standing": 0.9247506799637353,
+      "Laying": 1.0
+    },
+    "PCA + Softmax": {
+      "Walking": 0.9839679358717435,
+      "Walking Upstairs": 0.9746300211416491,
+      "Walking Downstairs": 0.9891696750902527,
+      "Sitting": 0.9150743099787686,
+      "Standing": 0.928377153218495,
       "Laying": 1.0
     }
   },
@@ -62,6 +71,26 @@
         "count": 19,
         "share_of_true_class": 0.04523809523809524
       }
+    ],
+    "PCA + Softmax": [
+      {
+        "true": "Sitting",
+        "predicted": "Standing",
+        "count": 59,
+        "share_of_true_class": 0.12016293279022404
+      },
+      {
+        "true": "Standing",
+        "predicted": "Sitting",
+        "count": 20,
+        "share_of_true_class": 0.03759398496240601
+      },
+      {
+        "true": "Walking Upstairs",
+        "predicted": "Walking",
+        "count": 10,
+        "share_of_true_class": 0.021231422505307854
+      }
     ]
   },
   "error_groups": {
@@ -76,6 +105,12 @@
       "within_static": 83,
       "within_dynamic": 44,
       "across_groups": 2
+    },
+    "PCA + Softmax": {
+      "errors": 104,
+      "within_static": 79,
+      "within_dynamic": 24,
+      "across_groups": 1
     }
   },
   "participant_f1": {
@@ -100,6 +135,17 @@
       "18": 0.967692457697312,
       "20": 0.9436564391328771,
       "24": 0.9874181184922873
+    },
+    "PCA + Softmax": {
+      "2": 0.9761295822676898,
+      "4": 0.9714926042133571,
+      "9": 0.9233606066052632,
+      "10": 0.8843972181513386,
+      "12": 0.9692577953447518,
+      "13": 0.9967586099423406,
+      "18": 0.9799479969934515,
+      "20": 0.959025140844981,
+      "24": 1.0
     }
   },
   "worst_participants": {
@@ -112,31 +158,38 @@
       10,
       9,
       20
+    ],
+    "PCA + Softmax": [
+      10,
+      9,
+      20
     ]
   },
   "participant_rank_correlation": {
-    "KNN vs RBF-SVM": 0.6
+    "KNN vs RBF-SVM": 0.6,
+    "KNN vs PCA + Softmax": 0.5,
+    "RBF-SVM vs PCA + Softmax": 0.9666666666666667
   },
   "shared_failures": {
-    "count": 78,
-    "share_of_test": 0.02646759416355616,
+    "count": 48,
+    "share_of_test": 0.016287750254496098,
     "by_true_class": {
       "Walking": 0,
-      "Walking Upstairs": 8,
-      "Walking Downstairs": 20,
-      "Sitting": 40,
-      "Standing": 10,
+      "Walking Upstairs": 2,
+      "Walking Downstairs": 6,
+      "Sitting": 33,
+      "Standing": 7,
       "Laying": 0
     },
     "by_subject": {
-      "2": 4,
-      "4": 8,
-      "9": 15,
-      "10": 20,
+      "2": 1,
+      "4": 5,
+      "9": 11,
+      "10": 16,
       "12": 6,
-      "13": 4,
-      "18": 10,
-      "20": 11,
+      "13": 1,
+      "18": 5,
+      "20": 3,
       "24": 0
     }
   }

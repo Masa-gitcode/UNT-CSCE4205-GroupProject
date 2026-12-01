@@ -72,13 +72,19 @@ SVM_GAMMA_GRID = ["scale", 1e-5, 1e-4, 1e-3, 1e-2]
 # ---------------------------------------------------------------------------
 # Method 3: PCA + softmax regression (own mini-batch SGD)
 # ---------------------------------------------------------------------------
-# All three are selected by grouped CV, as stated in the proposal.
+# All three are selected together by grouped CV, as stated in the proposal.
+# The proposal's grids (k <= 200, lr in {0.01, 0.1}, lambda <= 1e-3) put the
+# first run's choice on the edge of all three, so each grid was widened until
+# the choice is inside it or at a natural limit: lambda = 0 (no penalty), or
+# k = 470, every component with non-zero variance (the other 91 of the 561
+# directions are exact linear dependencies between features, variance below
+# 1e-12, so rescaling them would only amplify round-off).
 # Number of PCA components fed to the softmax classifier
-SOFTMAX_PCA_K_GRID = [20, 50, 100, 200]
+SOFTMAX_PCA_K_GRID = [20, 50, 100, 200, 300, 400, 470]
 # Step size for each gradient update
-SOFTMAX_LR_GRID = [0.01, 0.1]
+SOFTMAX_LR_GRID = [0.0001, 0.001, 0.01, 0.1, 1.0]
 # L2 penalty strength (lambda in loss + lambda/2 * ||W||^2)
-SOFTMAX_L2_GRID = [1e-5, 1e-4, 1e-3]
+SOFTMAX_L2_GRID = [0.0, 1e-3, 1e-2, 1e-1, 1.0]
 # Rows per mini-batch
 BATCH_SIZE = 150
 # Full passes over the training data
