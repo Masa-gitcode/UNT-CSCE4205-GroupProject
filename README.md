@@ -42,3 +42,59 @@ The KNN model was trained and tested on a computer with the following specificat
 - Operating System: Windows
 - Python: 3.14.7
 - Scikit-learn: 1.9.1
+
+## PCA, evaluation and focused study (Taha)
+
+### Files
+- `pca.py`: PCA written from scratch with NumPy (center with the training mean, covariance matrix, `np.linalg.eigh`, top-k eigenvectors). Follows the scikit-learn estimator API so it is refit inside every CV fold. `python pca.py` checks it against scikit-learn's PCA.
+- `evaluate.py`: shared evaluation used by every method: macro-F1, accuracy, confusion matrix, per-participant macro-F1 and its spread, per-class F1, training time, prediction time (median of 5 runs), hardware. Saves `results/<name>.json`, `<name>_preds.npz` and `<name>_cm.png`.
+- `study_pca_k.py`: the focused study (see below).
+- `error_analysis.py`: compares the methods' test errors (per-class F1, confused pairs, hardest participants, windows every method gets wrong).
+
+### Reproduce
+```
+python grouped_cv.py        # prints the CV fold definitions below
+python pca.py               # PCA check vs scikit-learn + explained-variance figure
+python study_pca_k.py       # focused study (about 10 minutes on a laptop CPU)
+python error_analysis.py    # compares every method whose predictions are in results/
+```
+
+`error_analysis.py` reads `results/knn_preds.npz`, `results/study_svm_k561_preds.npz` (the RBF-SVM on all 561 features) and, once it exists, `results/softmax_preds.npz`. The KNN file comes from Prasanna's model run through the shared evaluation:
+
+```
+python -c "from baselines import knn_model; from data import load_data; from evaluate import evaluate; X, y, _, Xt, yt, st = load_data(); evaluate(knn_model(11), X, y, Xt, yt, st, name='knn')"
+```
+
+Any method saves its predictions the same way: `evaluate(pipeline, X_train, y_train, X_test, y_test, subject_test, name="softmax")`.
+
+### Split definitions
+Official UCI split: 21 training subjects, 9 test subjects (2, 4, 9, 10, 12, 13, 18, 20, 24). Tuning uses GroupKFold (5 folds, deterministic) inside the training set:
+
+| Fold | Validation subjects | Rows |
+|---|---|---|
+| 1 | 14, 15, 19, 25 | 1420 |
+| 2 | 6, 16, 21, 22 | 1420 |
+| 3 | 3, 11, 17, 26 | 1417 |
+| 4 | 1, 7, 23, 30 | 1410 |
+| 5 | 5, 8, 27, 28, 29 | 1685 |
+
+### PCA verification
+Against scikit-learn on the standardized training set (k = 50): explained-variance ratios agree to 1e-16 and projections to 5e-12 (after per-component sign alignment); components are orthonormal to 2e-15; reconstruction with all 561 components is exact to 5e-14. Components needed: 63 for 90% of the variance, 102 for 95%, 179 for 99%.
+
+### Focused study: PCA components vs RBF-SVM
+Pipeline: StandardScaler, our PCA(k), RBF-SVM. For every k, C and γ are re-tuned with grouped 5-fold CV over C ∈ {0.1, 1, 10, 100, 1000} and γ ∈ {scale, 1e-5, 1e-4, 1e-3, 1e-2}; the grid was extended once after the first run put C = 100 and γ = 1e-4 on its edge, and C = 10,000 was checked and scored lower at k = 10 and 20. The test set is scored once per k with the selected values. "Fixed-γ CV" keeps the C and γ chosen at k = 561 for every k (ablation).
+
+| k | Variance kept | Best C | Best γ | CV macro-F1 (mean ± std) | Fixed-γ CV | Test macro-F1 | Support vectors | Predict time (s) |
+|---|---|---|---|---|---|---|---|---|
+| 5 | 64.6% | 10 | 0.0001 | 0.794 ± 0.040 | 0.790 | 0.787 | 3723 | 0.33 |
+| 10 | 70.8% | 1000 | 0.0001 | 0.844 ± 0.047 | 0.840 | 0.844 | 2132 | 0.24 |
+| 20 | 77.4% | 1000 | 0.0001 | 0.881 ± 0.047 | 0.881 | 0.887 | 1525 | 0.22 |
+| 50 | 87.5% | 100 | 0.001 | 0.897 ± 0.046 | 0.893 | 0.912 | 1363 | 0.22 |
+| 100 | 94.9% | 10 | 0.001 | 0.914 ± 0.044 | 0.912 | 0.936 | 1519 | 0.36 |
+| 200 | 99.4% | 100 | 0.0001 | 0.929 ± 0.044 | 0.929 | 0.949 | 1099 | 0.45 |
+| 561 (no PCA) | 100.0% | 100 | 0.0001 | 0.932 ± 0.046 | 0.932 | 0.956 | 1115 | 0.92 |
+
+Timing above was measured on a 2-core Intel Xeon (2.1 GHz) cloud machine; re-run `study_pca_k.py` on your own machine for the hardware you report. Prediction time includes standardization and the PCA projection.
+
+### External code
+scikit-learn provides StandardScaler, SVC, GridSearchCV, GroupKFold and the metrics. PCA, the evaluation and study code, and the error analysis are our own.
