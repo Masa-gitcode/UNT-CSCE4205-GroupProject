@@ -89,8 +89,9 @@ def error_groups(y_true, y_pred):
 
 
 def participant_f1(y_true, y_pred, subjects):
+    # classes present for that person only, as in evaluate.per_participant
     return {int(s): float(f1_score(y_true[subjects == s], y_pred[subjects == s],
-                                   labels=CLASS_IDS, average="macro", zero_division=0))
+                                   average="macro", zero_division=0))
             for s in np.unique(subjects)}
 
 

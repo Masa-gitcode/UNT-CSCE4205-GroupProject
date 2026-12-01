@@ -15,8 +15,9 @@ For every k:
     2. Refit the best pipeline on the full training set and score it once on
        the test set with evaluate() (macro-F1, accuracy, confusion matrix,
        per-participant F1, train and prediction time).
-    3. Record the number of support vectors, since SVM prediction cost is
-       roughly (number of support vectors) x k.
+    3. Record the number of support vectors: SVM prediction cost is roughly
+       (number of support vectors) x (k + a fixed cost per kernel evaluation),
+       so at small k the support-vector count dominates.
 
 Ablation (on by default): keep C and the numeric gamma tuned at k = 561 fixed
 for every k and score them with the same CV folds. Comparing this curve with
@@ -70,7 +71,8 @@ def make_pipeline(k, C=1.0, gamma="scale"):
 def run_study(quick=False, ablation=True, n_jobs=-1):
     RESULTS_DIR.mkdir(exist_ok=True)
     X_train, y_train, subj_train, X_test, y_test, subj_test = load_data()
-    assert set(subj_train).isdisjoint(subj_test), "train/test subjects overlap"
+    if not set(subj_train).isdisjoint(subj_test):
+        raise RuntimeError("train/test subjects overlap")
     folds = list(grouped_cv(X_train, y_train, subj_train))
 
     c_grid = [1, 10] if quick else SVM_C_GRID

@@ -8,7 +8,7 @@ set, and reports the evidence the project requires:
     - macro-F1 and accuracy for each test participant, plus their spread
       (mean, std, min, max) as the uncertainty estimate
     - per-class F1
-    - training time and prediction time (median of N_TIMING_REPEATS runs)
+    - training time (one fit) and prediction time (median of N_TIMING_REPEATS runs)
     - hardware and library versions
 
 Everything is saved under results/:
@@ -85,15 +85,20 @@ def hardware_info():
 
 
 def per_participant(y_true, y_pred, subjects):
-    """Macro-F1 and accuracy for each test participant, plus their spread."""
+    """Macro-F1 and accuracy for each test participant, plus their spread.
+
+    Macro-F1 averages over the classes present in that participant's labels
+    or predictions, so a person who never did an activity is not scored 0 on
+    it. (In UCI HAR every participant did all six.)
+    """
     rows = []
     for s in np.unique(subjects):
         m = subjects == s
         rows.append({
             "subject": int(s),
             "n_windows": int(m.sum()),
-            "macro_f1": float(f1_score(y_true[m], y_pred[m], labels=CLASS_IDS,
-                                       average="macro", zero_division=0)),
+            "macro_f1": float(f1_score(y_true[m], y_pred[m], average="macro",
+                                       zero_division=0)),
             "accuracy": float(accuracy_score(y_true[m], y_pred[m])),
         })
     f1s = np.array([r["macro_f1"] for r in rows])

@@ -50,12 +50,14 @@ The KNN model was trained and tested on a computer with the following specificat
 - `evaluate.py`: shared evaluation used by every method: macro-F1, accuracy, confusion matrix, per-participant macro-F1 and its spread, per-class F1, training time, prediction time (median of 5 runs), hardware. Saves `results/<name>.json`, `<name>_preds.npz` and `<name>_cm.png`.
 - `study_pca_k.py`: the focused study (see below).
 - `error_analysis.py`: compares the methods' test errors (per-class F1, confused pairs, hardest participants, windows every method gets wrong).
+- `robustness_checks.py`: the checks behind the study's claims (paired fold and per-participant comparisons, per-class changes, support vectors with C and γ held fixed, KNN's neighbours curve). Writes `results/robustness.json`.
 
 ### Reproduce
 ```
 python grouped_cv.py        # prints the CV fold definitions below
 python pca.py               # PCA check vs scikit-learn + explained-variance figure
 python study_pca_k.py       # focused study (about 10 minutes on a laptop CPU)
+python robustness_checks.py # paired comparisons and controls (about 3 minutes)
 python error_analysis.py    # compares every method whose predictions are in results/
 ```
 
@@ -95,6 +97,13 @@ Pipeline: StandardScaler, our PCA(k), RBF-SVM. For every k, C and γ are re-tune
 | 561 (no PCA) | 100.0% | 100 | 0.0001 | 0.932 ± 0.046 | 0.932 | 0.956 | 1115 | 0.92 |
 
 Timing above was measured on a 2-core Intel Xeon (2.1 GHz) cloud machine; re-run `study_pca_k.py` on your own machine for the hardware you report. Prediction time includes standardization and the PCA projection.
+
+### Robustness checks (`robustness_checks.py`)
+
+- **Paired comparison.** All k share the same 5 folds, so k is compared with no PCA fold by fold. k = 200 is 0.23 ± 0.29 points lower (4 of 5 folds), too small to call; from k = 100 down every fold is lower (k = 100: 1.78 ± 1.16 points). On the 9 test people, k = 200 is 0.75 ± 0.94 points lower (6 of 9) and k = 100 is 2.08 ± 2.21 lower (8 of 9).
+- **Which classes degrade first.** Sitting is the weakest class at every k, and loses the most by k = 10 (23.2 points). The stairs classes slip first: at k = 100 walking upstairs and downstairs lose 4.4 and 4.5 points while sitting loses 0.4.
+- **Support vectors are not a tuning artifact.** With C = 100 and γ = 1e-4 held at their k = 561 values, support vectors still grow from 1,115 (k = 561) to 3,111 (k = 5), and prediction time stops improving below about k = 50 (0.24–0.28 s).
+- **KNN is not under-tuned.** Its grouped-CV macro-F1 is flat from k = 11 to 51 (0.870–0.873) and falls after that (0.864 at 101), so the reported k = 11 is within 0.3 points of the best.
 
 ### External code
 scikit-learn provides StandardScaler, SVC, GridSearchCV, GroupKFold and the metrics. PCA, the evaluation and study code, and the error analysis are our own.
