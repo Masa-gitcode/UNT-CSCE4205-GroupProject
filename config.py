@@ -59,10 +59,12 @@ KNN_K_GRID = [1, 3, 5, 7, 9, 11, 15, 21, 25, 31]
 # Method 2: RBF-kernel SVM
 # ---------------------------------------------------------------------------
 # C: penalty on margin violations (larger = fits training data more tightly)
-SVM_C_GRID = [0.1, 1, 10, 100]
+# Both grids extend one step past the first run's best values (C=100,
+# gamma=1e-4 were on the grid edge), so the chosen values are interior.
+SVM_C_GRID = [0.1, 1, 10, 100, 1000]
 # gamma: reach of each support vector (larger = more local, wigglier boundary).
 # "scale" = 1 / (n_features * X.var()), about 1/561 after standardization.
-SVM_GAMMA_GRID = ["scale", 1e-4, 1e-3, 1e-2]
+SVM_GAMMA_GRID = ["scale", 1e-5, 1e-4, 1e-3, 1e-2]
 
 # ---------------------------------------------------------------------------
 # Method 3: PCA + softmax regression (own mini-batch SGD)
