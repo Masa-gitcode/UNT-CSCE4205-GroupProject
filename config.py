@@ -1,19 +1,90 @@
-# Random seed using for 
-# shuffling batches, initializing weightsm spliting
+"""
+Shared settings for the CSCE 4205 HAR group project.
+
+Every script imports its settings from here, so each value is defined once
+and all three methods run under exactly the same protocol.
+"""
+
+from pathlib import Path
+
+# ---------------------------------------------------------------------------
+# Reproducibility
+# ---------------------------------------------------------------------------
+# Random seed for SGD batch shuffling and weight initialization.
+# (GroupKFold below is deterministic, so the CV splits do not depend on it.)
 SEED = 42
-# Number for cross validation folds
+
+# ---------------------------------------------------------------------------
+# Paths
+# ---------------------------------------------------------------------------
+ROOT = Path(__file__).resolve().parent
+DATA_DIR = ROOT / "Data" / "UCI HAR Dataset"
+RESULTS_DIR = ROOT / "results"
+
+# ---------------------------------------------------------------------------
+# Dataset facts (used as sanity checks when loading)
+# ---------------------------------------------------------------------------
+N_FEATURES = 561
+N_TRAIN_ROWS = 7352
+N_TEST_ROWS = 2947
+N_TRAIN_SUBJECTS = 21
+N_TEST_SUBJECTS = 9
+
+# Class IDs and names, from activity_labels.txt in the UCI download
+LABELS = {
+    1: "WALKING",
+    2: "WALKING_UPSTAIRS",
+    3: "WALKING_DOWNSTAIRS",
+    4: "SITTING",
+    5: "STANDING",
+    6: "LAYING",
+}
+
+# ---------------------------------------------------------------------------
+# Cross-validation (model and hyperparameter selection, training set only)
+# ---------------------------------------------------------------------------
+# Grouped by subject: with 21 training subjects, each fold validates on 4-5
+# people who were never seen in that fold's training data.
 N_FOLDS = 5
-# C value for SVM
+# Primary metric for every tuning decision
+SCORING = "f1_macro"
+
+# ---------------------------------------------------------------------------
+# Method 1: KNN
+# ---------------------------------------------------------------------------
+# Extends past 11 so the selected k is not on the edge of the grid.
+KNN_K_GRID = [1, 3, 5, 7, 9, 11, 15, 21, 25, 31]
+
+# ---------------------------------------------------------------------------
+# Method 2: RBF-kernel SVM
+# ---------------------------------------------------------------------------
+# C: penalty on margin violations (larger = fits training data more tightly)
 SVM_C_GRID = [0.1, 1, 10, 100]
-# Ganma for RBF kernel's reach 
-SVM_GAMMA_GRID = ["scale", 0.001, 0.01]
-# Learning rate for gradient descent
-SOFTMAX_LR = 0.1
-# L2 regularization strength
-SOFTMAX_L2 = 1e-5
-# Mini-batch size for SGD
+# gamma: reach of each support vector (larger = more local, wigglier boundary).
+# "scale" = 1 / (n_features * X.var()), about 1/561 after standardization.
+SVM_GAMMA_GRID = ["scale", 1e-4, 1e-3, 1e-2]
+
+# ---------------------------------------------------------------------------
+# Method 3: PCA + softmax regression (own mini-batch SGD)
+# ---------------------------------------------------------------------------
+# All three are selected by grouped CV, as stated in the proposal.
+# Number of PCA components fed to the softmax classifier
+SOFTMAX_PCA_K_GRID = [20, 50, 100, 200]
+# Step size for each gradient update
+SOFTMAX_LR_GRID = [0.01, 0.1]
+# L2 penalty strength (lambda in loss + lambda/2 * ||W||^2)
+SOFTMAX_L2_GRID = [1e-5, 1e-4, 1e-3]
+# Rows per mini-batch
 BATCH_SIZE = 150
-# Number of full passes over the training data
+# Full passes over the training data
 EPOCHS = 50
-# PCA component counts for the focused study (561 = no PCA)
+
+# ---------------------------------------------------------------------------
+# Focused study: number of PCA components for the RBF-SVM
+# ---------------------------------------------------------------------------
+# 561 = no PCA (full feature set, the reference point).
+# C and gamma are re-tuned with SVM_C_GRID / SVM_GAMMA_GRID at every k,
+# because a gamma tuned at 561 dimensions is mis-scaled at small k.
 K_LIST = [5, 10, 20, 50, 100, 200, 561]
+# Prediction time is the median of this many repeated runs
+N_TIMING_REPEATS = 5
