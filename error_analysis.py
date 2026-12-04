@@ -15,6 +15,7 @@ Outputs in results/:
     error_analysis.json            the same numbers, machine-readable
     error_participants.png         per-participant macro-F1 by method
     error_class_f1.png             per-class F1 by method
+    error_confusion_matrices.png   one test confusion matrix per method
 
 Run:  python error_analysis.py
       python error_analysis.py --methods knn=knn svm=study_svm_k561
@@ -186,7 +187,7 @@ def plot(out):
 
     def dots(categories, values_for, title, xlabel, path, ylabel):
         x = np.arange(len(categories))
-        fig, ax = plt.subplots(figsize=(8, 4))
+        fig, ax = plt.subplots(figsize=(7.2, 3.8))
         for i, m in enumerate(ms):
             v = [values_for(m, c) for c in categories]
             ax.plot(x + (i - (len(ms) - 1) / 2) * off, v, "o", ms=8,
@@ -196,13 +197,14 @@ def plot(out):
             vs = [values_for(m, c) for m in ms]
             ax.plot([j - off * (len(ms) - 1) / 2, j + off * (len(ms) - 1) / 2],
                     [vs[0], vs[-1]], color="#cccccc", lw=1.5, zorder=2)
-        ax.set_xticks(x, categories, fontsize=8.5)
-        ax.set_xlabel(xlabel)
-        ax.set_ylabel(ylabel)
-        ax.set_title(title, pad=26)
+        ax.set_xticks(x, categories, fontsize=11)
+        ax.tick_params(axis="y", labelsize=11)
+        ax.set_xlabel(xlabel, fontsize=12)
+        ax.set_ylabel(ylabel, fontsize=12)
+        ax.set_title(title, pad=30, fontsize=13)
         ax.grid(axis="y", alpha=0.25)
         ax.spines[["top", "right"]].set_visible(False)
-        ax.legend(frameon=False, fontsize=8.5, ncol=len(ms),
+        ax.legend(frameon=False, fontsize=11, ncol=len(ms),
                   loc="lower center", bbox_to_anchor=(0.5, 1.0))
         fig.tight_layout()
         fig.savefig(path, dpi=200)
@@ -218,6 +220,41 @@ def plot(out):
          RESULTS_DIR / "error_class_f1.png", "Test F1")
 
 
+def plot_confusion_grid(found, path):
+    """One test confusion matrix per method, side by side (counts; colour =
+    share of the true class). Boxes mark the moving group (walk, up, down)
+    and the static group (sit, stand, lay): errors inside a box stay
+    within their group."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Rectangle
+
+    short = ["Walk", "Up", "Down", "Sit", "Stand", "Lay"]
+    fig, axes = plt.subplots(1, len(found), figsize=(4.4 * len(found), 4.5))
+    axes = np.atleast_1d(axes)
+    for ax, (m, d) in zip(axes, found.items()):
+        cm = confusion_matrix(d["y_true"], d["y_pred"], labels=CLASS_IDS)
+        cm_norm = cm / cm.sum(axis=1, keepdims=True)
+        ax.imshow(cm_norm, cmap="Blues", vmin=0, vmax=1)
+        for i in range(len(short)):
+            for j in range(len(short)):
+                ax.text(j, i, str(cm[i, j]), ha="center", va="center", fontsize=11,
+                        color="white" if cm_norm[i, j] > 0.6 else INK)
+        for start in (0, 3):   # moving block, then static block
+            ax.add_patch(Rectangle((start - 0.5, start - 0.5), 3, 3, fill=False,
+                                   edgecolor=INK, lw=1.6))
+        f1 = f1_score(d["y_true"], d["y_pred"], labels=CLASS_IDS, average="macro")
+        ax.set_title(f"{m}: macro-F1 {f1:.3f}", fontsize=13)
+        ax.set_xticks(range(len(short)), short, fontsize=11)
+        ax.set_yticks(range(len(short)), short, fontsize=11)
+        ax.set_xlabel("Predicted", fontsize=12)
+    axes[0].set_ylabel("True", fontsize=12)
+    fig.tight_layout()
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description="Error analysis across methods")
     p.add_argument("--methods", nargs="*",
@@ -230,4 +267,5 @@ if __name__ == "__main__":
         json.dump(out, f, indent=2)
     write_markdown(out, RESULTS_DIR / "error_analysis.md")
     plot(out)
+    plot_confusion_grid(found, RESULTS_DIR / "error_confusion_matrices.png")
     print((RESULTS_DIR / "error_analysis.md").read_text())
