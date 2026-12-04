@@ -1,0 +1,22 @@
+{
+  "checks": {
+    "max |variance ratio difference| vs sklearn": 1.1102230246251565e-16,
+    "max |projection difference| vs sklearn (after sign alignment)": 5.426770144367765e-12,
+    "max |W W^T - I| (orthonormality)": 2.220446049250313e-15,
+    "max |X - X_hat| with all 561 components": 5.3290705182007514e-14
+  },
+  "components_needed": {
+    "90%": 63,
+    "95%": 102,
+    "99%": 179
+  },
+  "cumulative_variance_at_k": {
+    "5": 0.645605270930572,
+    "10": 0.7081556875869076,
+    "20": 0.7737464760678681,
+    "50": 0.8751836358316628,
+    "100": 0.9489150399379713,
+    "200": 0.9936361129385769,
+    "561": 1.000000000000001
+  }
+}
